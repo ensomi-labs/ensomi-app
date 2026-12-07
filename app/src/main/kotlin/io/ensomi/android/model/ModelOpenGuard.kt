@@ -1,6 +1,7 @@
 package io.ensomi.android.model
 
 import io.ensomi.android.chart.ChartCapabilities
+import io.ensomi.android.replaceFile
 import io.ensomi.runtime.GeneratorException
 import java.io.File
 import java.io.FileOutputStream
@@ -203,7 +204,7 @@ class ModelOpenGuard(
         root.mkdirs()
         val temporary = File(root, file.name + ".tmp")
         FileOutputStream(temporary).use { it.write(text.toByteArray(Charsets.UTF_8)); it.fd.sync() }
-        if (!temporary.renameTo(file)) throw IOException("Could not save model open state.")
+        replaceFile(temporary, file)
         syncDirectory(root)
     }
 

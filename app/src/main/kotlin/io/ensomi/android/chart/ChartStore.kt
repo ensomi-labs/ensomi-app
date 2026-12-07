@@ -1,5 +1,6 @@
 package io.ensomi.android.chart
 
+import io.ensomi.android.replaceFile
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,9 +126,11 @@ class ChartStore(private val root: File) {
     private fun writeAtomically(file: File, text: String) {
         val temporary = File(file.parentFile, "${file.name}.tmp")
         temporary.writeText(text)
-        if (!temporary.renameTo(file)) {
+        try {
+            replaceFile(temporary, file)
+        } catch (e: IOException) {
             temporary.delete()
-            throw IOException("Could not write $file")
+            throw IOException("Could not write $file", e)
         }
     }
 

@@ -115,3 +115,7 @@ binary protobuf envelopes from EnsomiProtocol.
 Audio, credentials, recordings, and generated reports are local inputs. Keep them
 in ignored `.env`, `LocalFixtures/`, or `artifacts/`; a fresh clone includes no
 private audio corpus.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -328,4 +328,4 @@ Ensomi never operates another app. It uses no Accessibility service, reads no ot
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

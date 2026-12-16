@@ -14,39 +14,66 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# The Xcode the app is developed with. Ensomi.xcodeproj is tracked and generated from project.yml.
+# Matches ensomi-labs/runtime's hosted Apple Silicon runner and Xcode toolchain.
+# Ensomi.xcodeproj is tracked and generated from project.yml.
 env:
-  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
   macos:
     name: macOS tests
-    runs-on: xcode-27
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
-          path: .build/SourcePackages
-          key: ${{ runner.os }}-spm-${{ hashFiles('Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          path: |
+            .build/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-26.6-spm-${{ hashFiles('Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .build/DerivedData/Build/Intermediates.noindex
+            .build/DerivedData/Build/Products
+          key: ${{ runner.os }}-xcode-26.6-dd-macos-${{ hashFiles('Ensomi.xcodeproj/project.pbxproj', 'Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Sources/**', 'Apps/**', 'Tests/**') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-26.6-dd-macos-${{ hashFiles('Ensomi.xcodeproj/project.pbxproj', 'Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-
+            ${{ runner.os }}-xcode-26.6-dd-macos-
       # The hosted VM's event clock (systemUptime about 40 ms off mach time) and its audio output do not meet these real-hardware tolerances; both still run on a local Mac.
       - name: Tests (those needing sibling checkouts or local data skip)
         run: >
           xcodebuild -project Ensomi.xcodeproj -scheme EnsomiMac -destination 'platform=macOS'
+          -derivedDataPath .build/DerivedData
           -clonedSourcePackagesDirPath .build/SourcePackages -onlyUsePackageVersionsFromResolvedFile
           -skip-testing:EnsomiCoreTests/GameplayTimingTests/testHostClocksAgreeAndNSEventConvertsNanosecondsToSeconds
           -skip-testing:EnsomiCoreTests/AVFoundationMania4KAudioClockTests/testSeekHoldsThePositionThenPlaysOnFromItAtTheRate
-          test CODE_SIGNING_ALLOWED=NO
+          test CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
 
   ios:
     name: iOS simulator build
-    runs-on: xcode-27
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
         with:
-          path: .build/SourcePackages
-          key: ${{ runner.os }}-spm-${{ hashFiles('Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          path: |
+            .build/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-26.6-spm-${{ hashFiles('Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .build/DerivedData/Build/Intermediates.noindex
+            .build/DerivedData/Build/Products
+          key: ${{ runner.os }}-xcode-26.6-dd-ios-${{ hashFiles('Ensomi.xcodeproj/project.pbxproj', 'Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Sources/**', 'Apps/**') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-26.6-dd-ios-${{ hashFiles('Ensomi.xcodeproj/project.pbxproj', 'Ensomi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}-
+            ${{ runner.os }}-xcode-26.6-dd-ios-
       - run: >
           xcodebuild -project Ensomi.xcodeproj -scheme EnsomiIOS -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath .build/DerivedData
           -clonedSourcePackagesDirPath .build/SourcePackages -onlyUsePackageVersionsFromResolvedFile
-          build CODE_SIGNING_ALLOWED=NO
+          build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO

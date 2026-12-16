@@ -4,7 +4,7 @@ name: Android
 
 on:
   push:
-    branches: [dev/android, "claude/**", "codex/**"]
+    branches: [dev/android, "claude/**", "codex/**", "agy/**"]
     paths-ignore: ["docs/**", "**.md"]
   pull_request:
     branches: [dev/android]
@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build, JVM tests and lint
+  debug-checks-test:
+    name: Debug, checks and JVM tests
     # The private build in commons merges this branch; it has its own workflow.
     if: ${{ github.repository == 'ensomi-labs/ensomi-app' }}
     runs-on: ubuntu-24.04
@@ -47,19 +47,79 @@ jobs:
             echo "::error::scripts/phone-checks.sh and ModelSource.kt pin different manifests"
             exit 1
           fi
-      - name: Build every type, the checks APK, JVM tests, lint
+      - name: Build debug, androidTest and checks APKs, and run JVM tests
         run: >
           ./gradlew --no-daemon
-          assembleDebug assembleDebugAndroidTest assembleChecks assembleRelease
-          testDebugUnitTest lint
+          '-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+          -Dorg.gradle.vfs.watch=false
+          assembleDebug assembleDebugAndroidTest assembleChecks testDebugUnitTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  release:
+    name: Release APK and 16 KB check
+    if: ${{ github.repository == 'ensomi-labs/ensomi-app' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: SDK packages, the pinned runtime AAR, local.properties
+        run: sh scripts/ci-setup.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/dev/android' }}
+      - name: Build the release APK
+        run: >
+          ./gradlew --no-daemon
+          '-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+          -Dorg.gradle.vfs.watch=false
+          assembleRelease
       - name: 16 KB alignment of the release APK
         run: sh scripts/ci-check-16k.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+  lint:
+    name: Android lint
+    if: ${{ github.repository == 'ensomi-labs/ensomi-app' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: SDK packages, the pinned runtime AAR, local.properties
+        run: sh scripts/ci-setup.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/dev/android' }}
+      - name: Run Android lint
+        run: >
+          ./gradlew --no-daemon
+          '-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8'
+          -Dorg.gradle.vfs.watch=false
+          lint
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: reports
-          path: |
-            app/build/reports/
-            app/build/test-results/
+          path: app/build/reports/
           retention-days: 7
           if-no-files-found: ignore

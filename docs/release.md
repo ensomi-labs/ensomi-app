@@ -128,8 +128,10 @@ private, and Free gives a private repository no environments, so nothing holding
 
 ## 1. CI on `dev/android`
 
-CodeQL’s default setup is off, because this branch has no workflows and Kotlin cannot be analysed without a build,
-which needs the runtime AAR. An advanced workflow comes with the published AAR.
+CodeQL’s default setup stays off because Kotlin cannot be analysed without a build, which needs the pinned runtime
+AAR. `.github/workflows/codeql.yml` runs CodeQL’s advanced setup in `ensomi-labs/ensomi-app` on pushes and pull
+requests to `dev/android`, weekly and on dispatch, scanning `actions` and `python` without a build and `java-kotlin`
+after `scripts/ci-setup.sh` and a manual debug Kotlin and Java compile.
 
 
 **Where the file lives.** `.github/workflows/android.yml` on `dev/android`, the default branch. "Each workflow run will use

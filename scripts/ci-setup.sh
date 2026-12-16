@@ -10,9 +10,20 @@ pin() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" "$catalog"; }
 : "${ANDROID_HOME:?ANDROID_HOME is not set}"
 : "${RUNNER_TEMP:?RUNNER_TEMP is not set}"
 
-sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-yes | "$sdkmanager" --licenses > /dev/null
-"$sdkmanager" --install "platforms;android-$(pin compileSdk).0" "build-tools;$(pin buildTools)" "ndk;$(pin ndk)" > /dev/null
+compile_sdk=$(pin compileSdk)
+build_tools=$(pin buildTools)
+ndk=$(pin ndk)
+set --
+[ -f "$ANDROID_HOME/platforms/android-$compile_sdk.0/android.jar" ] || set -- "$@" "platforms;android-$compile_sdk.0"
+[ -x "$ANDROID_HOME/build-tools/$build_tools/aapt2" ] || set -- "$@" "build-tools;$build_tools"
+[ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ] || set -- "$@" "ndk;$ndk"
+if [ "$#" -gt 0 ] || [ ! -f "$ANDROID_HOME/licenses/android-sdk-license" ]; then
+    sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+    yes | "$sdkmanager" --licenses > /dev/null
+    if [ "$#" -gt 0 ]; then
+        "$sdkmanager" --install "$@" > /dev/null
+    fi
+fi
 
 url=$(pin runtimeAarUrl)
 expected=$(pin runtimeAarSha256)

@@ -138,16 +138,18 @@ after `scripts/ci-setup.sh` and a manual debug Kotlin and Java compile.
 the version of the workflow that is present in the associated commit SHA or Git ref of the event", so pushes, pull requests
 and tags each run the workflow of their own commit.
 
-**Triggers.** Pushes to `dev/android`, `claude/**` and `codex/**`, and pull requests into `dev/android`, unless they touch only
+**Triggers.** Pushes to `dev/android`, `claude/**`, `codex/**` and `agy/**`, and pull requests into `dev/android`, unless they touch only
 docs. Agent branches are in so that an agent without the toolchain gets a build from a push; Swift branches have no
 `android.yml` and start nothing. No required check: `dev/android` keeps taking direct pushes.
 
-**What runs.** One job: `scripts/ci-setup.sh` (the catalog's SDK packages, the pinned AAR, `local.properties`),
-`assembleDebug assembleDebugAndroidTest assembleChecks assembleRelease testDebugUnitTest lint`, the 16 KB check
-(`scripts/ci-check-16k.sh`), and a check that `scripts/phone-checks.sh` and `ModelSource.kt` pin the same model.
+**What runs.** Three parallel jobs (`debug-checks-test`, `release`, `lint`), each running `scripts/ci-setup.sh` (the catalog's
+SDK packages, the pinned AAR, `local.properties`): `assembleDebug assembleDebugAndroidTest assembleChecks testDebugUnitTest`
+with a check that `scripts/phone-checks.sh` and `ModelSource.kt` pin the same model; `assembleRelease` with the 16 KB check
+(`scripts/ci-check-16k.sh`); and `lint`.
 
 **Runner and cache.** `ubuntu-24.04`: 4 CPUs, 16 GB, free on a public repository, with the pinned SDK packages already in its
-image; the workflow still installs the catalog's pins, so they stay written in one place. `setup-gradle` uses `cache-provider:
+image; `scripts/ci-setup.sh` checks the catalog's pins and invokes `sdkmanager` only when a package or license is missing, so
+they stay written in one place. `setup-gradle` uses `cache-provider:
 basic` (MIT), not its proprietary default. Only pushes to `dev/android` write the cache. A new agent branch builds cold once;
 a release never uses the cache.
 

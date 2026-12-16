@@ -1,0 +1,85 @@
+# CodeQL advanced setup for dev/android (docs/release.md, section 1).
+# Kotlin analysis requires a manual compile after scripts/ci-setup.sh fetches the pinned runtime AAR.
+name: CodeQL
+
+on:
+  push:
+    branches: [dev/android]
+  pull_request:
+    branches: [dev/android]
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev/android' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    # The private build in commons merges this branch; do not run public CodeQL there.
+    if: ${{ github.repository == 'ensomi-labs/ensomi-app' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: python
+            build-mode: none
+          - language: java-kotlin
+            build-mode: manual
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: ${{ matrix.language == 'java-kotlin' }}
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: SDK packages, the pinned runtime AAR, local.properties
+        if: ${{ matrix.language == 'java-kotlin' }}
+        run: sh scripts/ci-setup.sh
+      # Also validates the Gradle wrapper. Only pushes to dev/android, the default branch, write the cache.
+      - if: ${{ matrix.language == 'java-kotlin' }}
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/dev/android' }}
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      - name: Compile debug Kotlin and Java
+        if: ${{ matrix.build-mode == 'manual' }}
+        run: >
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+          -Dorg.gradle.vfs.watch=false
+          compileDebugKotlin compileDebugJavaWithJavac
+      - name: Verify extracted Kotlin and Java sources
+        if: ${{ matrix.build-mode == 'manual' }}
+        run: |
+          src=${CODEQL_EXTRACTOR_JAVA_SOURCE_ARCHIVE_DIR:?}
+          kt=$(find "$src" -type f -name '*.kt' | wc -l | tr -d ' ')
+          main_kt=$(find "$src" -type f -path '*/app/src/main/kotlin/*.kt' | wc -l | tr -d ' ')
+          java=$(find "$src" -type f -name '*.java' | wc -l | tr -d ' ')
+          echo "Extracted $kt Kotlin files ($main_kt in app/src/main/kotlin) and $java Java files"
+          if [ "$main_kt" -eq 0 ]; then
+            echo "::error::CodeQL extracted no Kotlin sources under app/src/main/kotlin"
+            exit 1
+          fi
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"

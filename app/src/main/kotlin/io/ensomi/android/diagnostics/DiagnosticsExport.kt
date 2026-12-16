@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import io.ensomi.android.R
 import io.ensomi.android.json.Json
+import io.ensomi.android.replaceFile
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -27,7 +28,7 @@ internal object DiagnosticsExport {
                     if (trace.isFile) entry(name, trace.readBytes().take(TracePrivacy.LIMIT).toByteArray())
                 }
         }
-        check(temp.renameTo(file))
+        replaceFile(temp, file)
         return file
     }
     fun share(context: Context, file: File) {

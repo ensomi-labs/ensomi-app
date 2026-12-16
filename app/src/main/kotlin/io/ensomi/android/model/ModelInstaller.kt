@@ -1,5 +1,6 @@
 package io.ensomi.android.model
 
+import io.ensomi.android.replaceFile
 import java.io.File
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
@@ -272,7 +273,7 @@ class ModelInstaller(
                     report()
                 }
             }
-            storage { if (!part.renameTo(target)) throw IOException("Could not stage the file.") }
+            storage { replaceFile(part, target) }
             done[file.path] = file.size
             report()
         }

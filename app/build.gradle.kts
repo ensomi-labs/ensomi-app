@@ -124,13 +124,17 @@ abstract class RuntimeLibraryCheck : DefaultTask() {
         val prebuilt = File(ndkLlvmPrebuilt.get())
         val hosts = prebuilt.listFiles()?.sortedBy { it.name } ?: emptyList()
         return hosts.map { File(it, "bin") }
-            .firstOrNull { bin -> File(bin, "llvm-objdump").isFile && File(bin, "llvm-readelf").isFile }
+            .firstOrNull { bin -> hasTool(bin, "llvm-objdump") && hasTool(bin, "llvm-readelf") }
             ?: throw GradleException(
                 "Runtime library check: no llvm-objdump and llvm-readelf in a host directory of $prebuilt. " +
                     "The check needs the LLVM tools of the NDK version pinned in gradle/libs.versions.toml; " +
                     "install that NDK.",
             )
     }
+
+    /** The tool itself or its Windows name: the NDK ships `llvm-objdump.exe` and `llvm-readelf.exe` there. */
+    private fun hasTool(bin: File, name: String): Boolean =
+        File(bin, name).isFile || File(bin, "$name.exe").isFile
 }
 
 /** The check on the library inside the linked AAR, before anything is built from it. */

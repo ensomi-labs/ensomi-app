@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import io.ensomi.android.json.Json
+import io.ensomi.android.replaceFile
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
@@ -108,7 +109,7 @@ internal class FileJournalSink(private val directory: File) : JournalSink {
         require(bytes.size <= LIMIT)
         if (current.length() + bytes.size + 1 > LIMIT) {
             check(!previous.exists() || previous.delete())
-            check(!current.exists() || current.renameTo(previous))
+            if (current.exists()) replaceFile(current, previous)
         }
         val torn = current.length() > 0 && RandomAccessFile(current, "r").use {
             it.seek(it.length() - 1)
@@ -140,7 +141,7 @@ internal class FileJournalSink(private val directory: File) : JournalSink {
 internal fun atomicWrite(file: File, data: ByteArray, sync: Boolean = true) {
     val temp = File(file.parentFile, file.name + ".tmp")
     FileOutputStream(temp).use { it.write(data); if (sync) it.fd.sync() }
-    check(temp.renameTo(file))
+    replaceFile(temp, file)
 }
 internal fun readLines(file: File): List<Map<String, Any?>> = if (!file.exists()) emptyList() else parseLines(file.readText())
 internal fun parseLines(text: String): List<Map<String, Any?>> = text.split('\n').dropLast(1).mapNotNull {

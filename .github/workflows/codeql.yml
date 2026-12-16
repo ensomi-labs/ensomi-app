@@ -67,6 +67,18 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
           -Dorg.gradle.vfs.watch=false
           compileDebugKotlin compileDebugJavaWithJavac
+      - name: Verify extracted Kotlin and Java sources
+        if: ${{ matrix.build-mode == 'manual' }}
+        run: |
+          src=${CODEQL_EXTRACTOR_JAVA_SOURCE_ARCHIVE_DIR:?}
+          kt=$(find "$src" -type f -name '*.kt' | wc -l | tr -d ' ')
+          main_kt=$(find "$src" -type f -path '*/app/src/main/kotlin/*.kt' | wc -l | tr -d ' ')
+          java=$(find "$src" -type f -name '*.java' | wc -l | tr -d ' ')
+          echo "Extracted $kt Kotlin files ($main_kt in app/src/main/kotlin) and $java Java files"
+          if [ "$main_kt" -eq 0 ]; then
+            echo "::error::CodeQL extracted no Kotlin sources under app/src/main/kotlin"
+            exit 1
+          fi
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:

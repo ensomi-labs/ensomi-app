@@ -4,83 +4,31 @@ commit: e376342f9bc8df64a30e7fbc4c77a042042fce25
 
 # Ensomi repository guidance
 
-`project.yml` owns targets, build settings, and dependency versions. Regenerate
-`Ensomi.xcodeproj` with `xcodegen generate` after changing it. Keep domain and
-service logic in `EnsomiCore`, shared SwiftUI in `EnsomiUI`, and platform wiring in
-`Apps`. Use observation for view-consumed state; keep processing buffers and
-service internals outside observation tracking.
-
-Validate changed behavior with focused tests. Prefer concrete state transitions,
-domain mapping, and regression cases over implementation-mirroring tests or new
-test infrastructure. Build commands are in [README.md](README.md).
+`project.yml` owns targets, build settings, and dependency versions; run `xcodegen generate` after changing it. Keep domain/service logic in `EnsomiCore`, shared SwiftUI in `EnsomiUI`, and platform wiring in `Apps`. Use observation only for view-consumed state; keep processing buffers and service internals outside observation tracking.
+Validate changed behavior with focused tests (concrete state transitions, domain mapping, regression cases—not implementation mirrors or new test frameworks). Build commands live in [README.md](README.md).
 
 ## UI and UX
 
-For user-facing interface changes, read [Design guidelines](docs/design-guidelines.md)
-and the relevant Apple Human Interface Guidelines before editing. Apply platform
-conventions to navigation, settings, controls, accessibility, and layout. Keep
-intentional gameplay presentation distinct from application chrome. Verify API
-availability against `project.yml`, inspect affected screens, and report any UI
-checks that could not be run. Keep UI/UX decisions in the design document; keep
-service and domain contracts in `docs/architecture.md`.
+For user-facing changes, read [Design guidelines](docs/design-guidelines.md) and Apple HIG first. Apply platform conventions to navigation, settings, controls, accessibility, and layout; keep intentional gameplay presentation distinct from app chrome. Verify API availability against `project.yml`, inspect affected screens, and report any UI checks that could not run. Keep UI/UX decisions in `docs/design-guidelines.md` and service/domain contracts in `docs/architecture.md`.
 
 ## macOS builds and installation
 
-Build, test and install with `Tools/mac.sh`, not `xcodebuild` directly; it keeps
-every output under `.build/xcode/` and `Tools/mac.sh help` lists its commands.
-`test` and `build dev|ios|cli|release` share the Debug `dev` cache, and a lock
-makes a second build wait for the first. `install` builds the `play` channel, the
-Debug configuration compiled with `-O` and whole-module optimisation. It refuses
-while the app runs and never quits it, replaces `/Applications/EnsomiMac.app`,
-keeps the previous app as one rollback zip (`Tools/mac.sh rollback`) and records
-the commit in the app, marked `-modified` when the app's sources have uncommitted
-changes or a local runtime is set. Recording never blocks an install.
+- Build, test, and install with `Tools/mac.sh` (not `xcodebuild` directly); outputs stay under `.build/xcode/` (`Tools/mac.sh help` lists commands). `test` and `build dev|ios|cli|release` share the Debug `dev` cache with a build lock.
+- `install` builds the `play` channel (Debug with `-O` and WMO), refuses while running (never quits it), replaces `/Applications/EnsomiMac.app`, keeps one rollback zip (`Tools/mac.sh rollback`), and records the commit (`-modified` if dirty or local runtime).
+- Keep bundle ID `io.ensomi.mac` and Debug signing. Permission-sensitive runs must launch `/Applications/EnsomiMac.app` only—never a build product or older copy. Install Release only after configuring a stable signing identity; side-by-side channels need distinct names and bundle IDs.
+- End every build task with `Tools/mac.sh clean` and report `Tools/mac.sh status`. After a merge or pin change on `dev/swift`, an agent may run `Tools/mac.sh install` once the human quits the app; otherwise report `STALE` (sources changed since installed commit) and `MODIFIED` (built from dirty tree or local runtime). Put review renders/screenshots in `artifacts/renders/<topic>/`, never `.build/`.
+- Before capture permissions, remove stale app copies listed by `status` (`clean` removes `.build/xcode/`; human decides the rest). To reset capture access: `tccutil reset ScreenCapture io.ensomi.mac`, launch installed app, and re-grant.
 
-Keep bundle ID `io.ensomi.mac` and the Debug signing settings. Permission-sensitive
-runs use `/Applications/EnsomiMac.app`; launch only that path, never a build
-product or an older copy. Install Release only after configuring a stable signing
-identity. Channels installed side by side need distinct names and bundle IDs.
+## Documentation & Skills
 
-Every task that builds ends with `Tools/mac.sh clean` and reports
-`Tools/mac.sh status`. After a merge or a pin change on `dev/swift`, an agent may
-run `Tools/mac.sh install` once the human has quit the app; otherwise it reports
-the `STALE` and `MODIFIED` lines that `status` prints: `STALE` when the app's
-sources changed since the installed app's commit, `MODIFIED` when that app was
-built from uncommitted changes or a local runtime. Put renders and screenshots
-for review in `artifacts/renders/<topic>/`, not `.build/`.
-
-Before requesting capture permissions, remove the stale app copies `status` lists:
-`clean` removes those under `.build/xcode/`, and the human decides on the others.
-To reset capture access, run `tccutil reset ScreenCapture io.ensomi.mac`, launch
-the installed app, and grant permission again.
-
-## Documentation
-
-Keep durable product contracts in [docs/architecture.md](docs/architecture.md).
-Pin the repository baseline commit in authored Markdown frontmatter. Write one
-clearly named document by default; keep current behavior, proposed designs, and
-execution plans separate. Exclude private fixture inventories, local paths, run
-reports, and generated artifacts from committed docs.
-
-Use repository skills when their scope matches the task:
+Keep durable product contracts in [docs/architecture.md](docs/architecture.md), pin baseline commit in authored Markdown frontmatter (`metadata.commit` for skills), write one clearly named doc by default, separate current behavior from proposals/plans, and exclude private fixtures, local paths, run reports, and generated artifacts. Product docs must remain self-contained.
 
 | Task | Skill |
 | --- | --- |
-| Docs, comments, and prose cleanup | [Prose standard](.agents/skills/ensomi-prose-standard/SKILL.md) |
-| Dead code, redundancy, and observation audits | [Find simplifications](.agents/skills/ensomi-find-simplifications/SKILL.md) |
-| Final checks and publication | [Pre-push checks](.agents/skills/ensomi-pre-push-checks/SKILL.md) |
-
-Skill baseline pins use `metadata.commit` in YAML frontmatter. Product docs must
-remain self-contained.
+| Docs, comments, and prose cleanup | [App prose](.agents/skills/ensomi-app-prose/SKILL.md) |
+| Dead code, redundancy, and observation audits | [App simplifications](.agents/skills/ensomi-app-find-simplifications/SKILL.md) |
+| Final checks and publication | [App pre-push checks](.agents/skills/ensomi-app-pre-push-checks/SKILL.md) |
 
 ## Facts shared with other Ensomi repositories
 
-Some facts this repository states are defined in another Ensomi repository, and
-some defined here are stated elsewhere: the released model's files, revision and
-licence, versions and pins, protocol messages, generation rules. ensomi-model's
-[`docs/ecosystem.md`](https://github.com/ensomi-labs/ensomi-model/blob/main/docs/ecosystem.md)
-says where each kind is defined and what a change affects in the other
-repositories.
-Before such a change, follow ensomi-model's
-[`ensomi-cross-repo-changes`](https://github.com/ensomi-labs/ensomi-model/blob/main/.agents/skills/ensomi-cross-repo-changes/SKILL.md)
-skill.
+Shared facts (released model files, revision, license, versions/pins, protocol messages, generation rules) are defined in ensomi-model's [`docs/ecosystem.md`](https://github.com/ensomi-labs/ensomi-model/blob/main/docs/ecosystem.md). Before changing one, follow ensomi-model's [`ensomi-cross-repo-changes`](https://github.com/ensomi-labs/ensomi-model/blob/main/.agents/skills/ensomi-cross-repo-changes/SKILL.md) skill.

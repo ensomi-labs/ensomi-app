@@ -1,5 +1,5 @@
 ---
-name: ensomi-pre-push-checks
+name: ensomi-app-pre-push-checks
 description: Select and verify evidence for a completed Ensomi app change before handoff, a push, or PR readiness. Match checks to Swift, Xcode, protocol, alignment, documentation, or skill changes.
 metadata:
   commit: 5c11794f08016478c1edbe2df27464f649b639c8

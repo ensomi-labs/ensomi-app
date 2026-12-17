@@ -1,5 +1,5 @@
 ---
-name: ensomi-find-simplifications
+name: ensomi-app-find-simplifications
 description: Audit or implement requested Ensomi app cleanup, including dead code, redundant state, unnecessary observation, duplicate ownership, and stale documentation. Require caller evidence and preserve live app behavior.
 metadata:
   commit: 5c11794f08016478c1edbe2df27464f649b639c8
@@ -53,5 +53,5 @@ does not need unrequested compatibility aliases or historical prose.
 For each significant change, identify the removed cost, surviving callers,
 behavior affected, strongest reason to keep it, and smallest useful check. Reject
 candidates that only move complexity or break a still-owned contract. Apply
-[focused verification](../ensomi-pre-push-checks/SKILL.md) and use the
-[prose standard](../ensomi-prose-standard/SKILL.md) for documentation changes.
+[focused verification](../ensomi-app-pre-push-checks/SKILL.md) and use the
+[prose standard](../ensomi-app-prose/SKILL.md) for documentation changes.

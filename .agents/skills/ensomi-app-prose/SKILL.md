@@ -1,5 +1,5 @@
 ---
-name: ensomi-prose-standard
+name: ensomi-app-prose
 description: Write, review, or trim Ensomi app docs, skills, Swift comments, and diagnostics. Preserve technical contracts and remove repetition, stale plans, and authoring-session references.
 metadata:
   commit: 5c11794f08016478c1edbe2df27464f649b639c8
